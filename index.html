@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>INTERPOL INTERGALACTIC DATABASE</title>
+    <style>
+        body { font-family: 'Courier New', monospace; background: #000; color: #00ff00; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; touch-action: none; }
+        #scanner-zone { width: 220px; height: 320px; border: 2px solid #333; position: relative; display: flex; justify-content: center; overflow: hidden; background: #050505; border-radius: 20px; box-shadow: 0 0 20px #111; }
+        #laser { width: 100%; height: 4px; background: #ff0000; position: absolute; top: 0; box-shadow: 0 0 15px #ff0000; display: none; z-index: 10; }
+        #status { text-align: center; margin-bottom: 20px; font-size: 14px; padding: 0 20px; height: 50px; text-transform: uppercase; }
+        .finger-print { font-size: 100px; opacity: 0.1; margin-top: 80px; user-select: none; }
+        #video-preview { position: absolute; width: 100%; height: 100%; object-fit: cover; opacity: 0.2; transform: scaleX(-1); }
+        canvas { display: none; }
+        .wanted-poster { border: 5px solid #ff0000; padding: 10px; background: #111; position: relative; }
+        .wanted-label { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-15deg); background: red; color: white; padding: 10px 20px; font-weight: bold; font-size: 30px; border: 2px solid white; }
+    </style>
+</head>
+<body>
+
+    <div id="status">INITIALIZING...<br>PLEASE ALLOW CAMERA ACCESS FOR SCAN</div>
+
+    <div id="scanner-zone" onmousedown="startScan(event)" onmouseup="stopScan()" ontouchstart="startScan(event)" ontouchend="stopScan()">
+        <video id="video" autoplay playsinline id="video-preview" style="width:100%; height:100%; object-fit:cover; opacity: 0.2;"></video>
+        <div id="laser"></div>
+        <div class="finger-print">☝️</div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const laser = document.getElementById('laser');
+    const status = document.getElementById('status');
+    let scanInterval, stage = 0, pos = 0;
+
+    // Запрос камеры сразу при загрузке
+    async function initCamera() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            video.srcObject = stream;
+            status.innerHTML = "SYSTEM READY<br>PLACE FINGER ON THE SENSOR";
+        } catch (e) {
+            status.innerHTML = "<span style='color:red'>CAMERA ERROR</span><br>ID VERIFICATION IMPOSSIBLE";
+        }
+    }
+    initCamera();
+
+    function startScan(e) {
+        e.preventDefault();
+        laser.style.display = 'block';
+        status.innerHTML = "<span style='color:white'>SCANNING DNA & MOLECULAR STRUCTURE...</span><br>DO NOT MOVE!";
+        
+        scanInterval = setInterval(() => {
+            pos += 4;
+            if (pos > 320) pos = 0;
+            laser.style.top = pos + "px";
+            stage++;
+
+            if (stage === 100) status.innerHTML = "MATCHING WITH INTERPOL DATABASE...";
+            if (stage === 180) takePhoto(); // Незаметное фото на полпути
+            if (stage === 250) {
+                clearInterval(scanInterval);
+                finishPrank();
+            }
+        }, 40);
+    }
+
+    function stopScan() {
+        clearInterval(scanInterval);
+        stage = 0; pos = 0;
+        laser.style.display = 'none';
+        status.innerHTML = "<span style='color:red'>SCAN ABORTED!</span><br>STAY STILL FOR FULL ANALYSIS";
+    }
+
+    function takePhoto() {
+        const context = canvas.getContext('2d');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.translate(canvas.width, 0);
+        context.scale(-1, 1); // Отражаем, чтобы было как в зеркале
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    }
+
+    function finishPrank() {
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        const imageData = canvas.toDataURL('image/png');
+
+        document.body.innerHTML = `
+            <div style="text-align:center; color: #ff0000; padding: 20px;">
+                <h1 style="margin:0;">CRIMINAL DETECTED</h1>
+                <p style="color:#00ff00; font-size:12px;">ID: #666-ALIEN-SCAVENGER</p>
+                
+                <div class="wanted-poster">
+                    <img src="${imageData}" style="width: 200px; filter: grayscale(1) contrast(1.5);">
+                    <div class="wanted-label">WANTED</div>
+                </div>
+
+                <div style="text-align:left; font-size: 14px; margin-top: 15px; color: white;">
+                    <p>SPECIES: <span style="color:red">INTERGALACTIC HAMSTER</span></p>
+                    <p>CRIMES: <span style="color:red">EATING UNKNOWN CABLES</span></p>
+                    <p>THREAT LEVEL: <span style="color:red">MAXIMUM (DO NOT TOUCH)</span></p>
+                </div>
+                <p style="font-size:10px; color:#555;">POLICE DEPLOYED TO YOUR CURRENT LOCATION</p>
+                <button onclick="location.reload()" style="background:none; border:1px solid #00ff00; color:#00ff00; padding:10px; margin-top:10px;">RESCAN</button>
+            </div>
+        `;
+    }
+</script>
+</body>
+</html>
